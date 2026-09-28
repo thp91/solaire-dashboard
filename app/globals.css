@@ -212,3 +212,57 @@ input::placeholder, textarea::placeholder {
   background: color-mix(in srgb, var(--blue) 22%, transparent);
   color: var(--label);
 }
+
+/* ============================================================
+   Mouvement & accessibilité
+   ============================================================ */
+
+/* Supprime le délai de ~300 ms avant l'appui tactile : la réponse doit
+   être immédiate, sinon toute la sensation de manipulation directe tombe. */
+button, a, [role="button"], input, select, label, summary {
+  touch-action: manipulation;
+}
+
+/* Circulation du fluide dans les tuyaux du schéma hydraulique.
+   Le motif mesure 20 px (6 plein + 14 vide) : un décalage de -20 px
+   reboucle sans couture visible. La durée est pilotée en ligne par le
+   débit réel (plus ça coule vite, plus le motif défile vite). */
+@keyframes pipe-flow {
+  to { stroke-dashoffset: -20; }
+}
+.pipe-flow {
+  animation: pipe-flow 1.2s linear infinite;
+}
+
+/* Mouvement réduit — on ne retire pas le sens, seulement le déplacement :
+   les couleurs et les opacités qui portent l'information restent, les
+   boucles infinies et les ressorts s'arrêtent. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .pipe-flow { display: none; }
+}
+
+/* Transparence réduite — le verre dépoli devient une surface pleine. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Contraste renforcé — les hairlines translucides deviennent des bordures
+   franches, et les textes secondaires remontent en contraste. */
+@media (prefers-contrast: more) {
+  :root {
+    --separator:        rgba(0, 0, 0, 0.32);
+    --separator-strong: rgba(0, 0, 0, 0.48);
+    --label-secondary:  #4a4a4f;
+    --label-tertiary:   #6a6a70;
+  }
+}

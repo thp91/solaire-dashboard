@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAnimatedNumber } from '@/lib/use-animated-number';
 
 type Temps = {
   capteur_solaire?: number | null;
@@ -83,7 +84,10 @@ export default function LiveGauge({ data, location, lat, lon }: Props) {
     return () => { alive = false; };
   }, [lat, lon]);
 
-  const temp = data?.capteur_solaire ?? data?.ballon_haut ?? data?.ambiance ?? null;
+  const target = data?.capteur_solaire ?? data?.ballon_haut ?? data?.ambiance ?? null;
+  // L'aiguille et le chiffre rejoignent la nouvelle mesure au ressort plutôt
+  // que de sauter à chaque publication du boîtier (toutes les 5 s).
+  const temp = useAnimatedNumber(target, { response: 0.6 });
   const pct = temp != null ? Math.min(1, Math.max(0, (temp - MIN) / (MAX - MIN))) : 0;
   const color = temp != null ? tempColor(temp) : '#8e8e93';
   const cx = 100, cy = 100, r = 78;
@@ -95,11 +99,13 @@ export default function LiveGauge({ data, location, lat, lon }: Props) {
         <svg viewBox="0 0 200 200" width="200" height="200">
           <path d={arc(cx, cy, r, START, START + SWEEP)} fill="none" stroke="#e5e5ea" strokeWidth={14} strokeLinecap="round" />
           {temp != null && (
-            <path d={arc(cx, cy, r, START, START + SWEEP * pct)} fill="none" stroke={color} strokeWidth={14} strokeLinecap="round" />
+            <path d={arc(cx, cy, r, START, START + SWEEP * pct)} fill="none" stroke={color} strokeWidth={14}
+              strokeLinecap="round" style={{ transition: 'stroke 0.4s ease' }} />
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[44px] font-semibold tracking-tight leading-none tabular-nums" style={{ color }}>
+          <span className="text-[44px] font-semibold tracking-tight leading-none tabular-nums"
+            style={{ color, transition: 'color 0.4s ease' }}>
             {temp != null ? temp.toFixed(1) : '—'}
             {temp != null && <span className="text-[20px] text-[#8e8e93] font-medium">°C</span>}
           </span>
@@ -143,11 +149,12 @@ export default function LiveGauge({ data, location, lat, lon }: Props) {
 }
 
 function Mini({ label, value }: { label: string; value?: number | null }) {
+  const shown = useAnimatedNumber(value ?? null, { response: 0.6 });
   return (
     <div className="bg-[#f2f2f7] rounded-xl px-3 py-2.5">
       <p className="text-[11px] text-[#8e8e93] font-medium">{label}</p>
       <p className="text-[17px] font-semibold text-[#1d1d1f] tabular-nums">
-        {value != null ? `${Number(value).toFixed(1)}°` : '—'}
+        {shown != null ? `${shown.toFixed(1)}°` : '—'}
       </p>
     </div>
   );
